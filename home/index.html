@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>나래북스 출판사</title>
+<meta name="claude:search" content="가상의 IT 교재 출판사 나래북스의 홈페이지 예시. 상단 메뉴, 모바일 햄버거 메뉴, 큰 배너, 빠른 메뉴 6개로 구성된 반응형 웹사이트 따라 만들기 실습 결과물.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--p:#fca311;--ink:#1d2330;--mute:#5d6472;--bg:#fff;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR',sans-serif}
+a{color:inherit;text-decoration:none}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #eee}
+.bar{max-width:1200px;margin:auto;display:flex;align-items:center;gap:24px;padding:14px 16px}
+.logo{font-weight:900;font-size:22px}.logo b{color:var(--p)}
+nav.d{display:flex;gap:22px;flex:1}nav.d a{font-weight:700}nav.d a:hover{color:var(--p)}
+.auth{display:flex;gap:14px;font-size:14px;color:var(--mute)}
+#mb{display:none;margin-left:auto;width:44px;height:44px;border:0;background:none;font-size:26px;cursor:pointer}
+nav.m{display:none;flex-direction:column;border-top:1px solid #eee}nav.m a{padding:14px 16px;border-bottom:1px solid #f2f2f2;font-weight:700}
+nav.m.active{display:flex}
+.hero{background:linear-gradient(120deg,#1d2330 0 55%,#fca311 55% 100%);color:#fff;min-height:52vh;display:flex;align-items:center}
+.hero div{max-width:1200px;margin:auto;padding:48px 16px;width:100%}
+.hero h1{font-size:clamp(34px,6vw,56px);line-height:1.08;margin:0 0 14px;font-weight:900;max-width:14ch}
+.hero p{max-width:40ch;opacity:.9;margin:0 0 22px}
+.hero a{display:inline-block;background:var(--p);color:#1d2330;font-weight:900;padding:12px 24px;border-radius:24px}
+.quick{max-width:1200px;margin:-40px auto 40px;padding:0 16px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.quick button{min-height:96px;background:#fff;border:1px solid #eee;border-radius:12px;box-shadow:0 6px 18px #0001;font:700 15px inherit;font-family:inherit;cursor:pointer;color:var(--ink)}
+.quick button span{display:block;font-size:26px}
+.quick button.active{background:var(--p);border-color:var(--p)}
+footer{background:#1d2330;color:#aab;padding:28px 16px;font-size:14px;text-align:center}
+@media(max-width:768px){nav.d,.auth{display:none}#mb{display:block}.quick{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{background:#1d2330}}
+</style></head><body>
+<header><div class="bar"><a class="logo" href="#">나래<b>북스</b></a>
+<nav class="d"><a href="#">도서</a><a href="#">자료실</a><a href="#">이벤트</a><a href="#">고객센터</a></nav>
+<div class="auth"><a href="#">로그인</a><a href="#">회원가입</a></div>
+<button id="mb" aria-label="메뉴 열기">☰</button></div>
+<nav class="m" id="mn"><a href="#">도서</a><a href="#">자료실</a><a href="#">이벤트</a><a href="#">고객센터</a><a href="#">로그인</a></nav></header>
+<section class="hero"><div><h1>AI와 함께 배우는 새로운 코딩</h1><p>바이브 코딩, 데이터 분석, 인공지능까지. 현장에서 바로 쓰는 IT 교재를 만듭니다.</p><a href="#">신간 보러 가기</a></div></section>
+<section class="quick" id="q"></section>
+<footer>나래북스 (가상 출판사) · 수업용 완성 결과 미리보기</footer>
+<script>{
+const Q=[['📚','신간 도서'],['💾','예제 다운로드'],['📝','정오표'],['🎓','교수 자료'],['🎁','이벤트'],['💬','문의하기']];
+const q=document.getElementById('q');q.innerHTML=Q.map((x,i)=>`<button class="${i?'':'active'}"><span>${x[0]}</span>${x[1]}</button>`).join('');
+q.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;q.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active')});
+const mb=document.getElementById('mb'),mn=document.getElementById('mn');
+mb.addEventListener('click',()=>{const o=mn.classList.toggle('active');mb.textContent=o?'✕':'☰';mb.setAttribute('aria-label',o?'메뉴 닫기':'메뉴 열기')});
+}</script></body></html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스마트 계산기</title>
+<meta name="claude:search" content="사칙연산 계산기에 계산 기록, 고정 환율 통화 변환, 한국어 문장 계산(예: 2.5 더하기 1)을 더한 스마트 계산기. 어두운 계산기 본체와 주황 버튼.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4efe9,#121212);--body:#1e1e1e;--key:#333;--acc:#e0925f;--ink:light-dark(#1d1a17,#f3ece6);--mute:light-dark(#6b625b,#aaa)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Noto Sans KR',sans-serif}
+main{max-width:980px;margin:auto;padding:32px 16px;display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:24px}
+h1{grid-column:1/-1;margin:0;font-size:clamp(30px,5vw,44px);line-height:1.05;font-weight:900}
+.calc{background:var(--body);border-radius:20px;padding:18px;color:#fff}
+.disp{text-align:right;padding:10px 6px 16px}.disp .ex{color:#aaa;min-height:1.5em;font-size:14px;overflow-wrap:anywhere}.disp .v{font-size:42px;font-weight:700;overflow-wrap:anywhere;line-height:1.1}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.keys button{min-height:58px;border:0;border-radius:14px;background:var(--key);color:#fff;font:600 20px inherit;font-family:inherit;cursor:pointer}
+.keys .op{background:var(--acc);color:#1e1e1e}.keys .fn{background:#555}.keys .z{grid-column:span 2}
+.side{display:grid;gap:16px;align-content:start}
+.card{border:1px solid light-dark(#e3d4c6,#333);border-radius:14px;padding:16px}
+.card h2{margin:0 0 10px;font-size:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row input,.row select{flex:1 1 120px;min-height:44px;font:16px inherit;font-family:inherit;padding:8px;border:1px solid #bbb;border-radius:8px;background:transparent;color:inherit}
+.row button,.card>button{min-height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--acc);color:#1e1e1e;font:700 15px inherit;font-family:inherit;cursor:pointer}
+ol{margin:0;padding-left:22px;max-height:220px;overflow:auto}li{padding:2px 0}
+.out{margin-top:8px;font-weight:700;min-height:1.5em}
+small{grid-column:1/-1;color:var(--mute);font-size:13px}
+@media(max-width:720px){main{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>스마트 계산기</h1>
+<section class="calc"><div class="disp"><div class="ex" id="ex"></div><div class="v" id="v">0</div></div><div class="keys" id="k"></div></section>
+<section class="side">
+<div class="card"><h2>문장으로 계산</h2><div class="row"><input id="say" value="2.5 더하기 1" aria-label="계산 문장"><button id="go">계산</button></div><div class="out" id="so"></div></div>
+<div class="card"><h2>통화 변환 (고정 환율)</h2><div class="row"><input id="amt" type="number" value="100" aria-label="금액"><select id="cur"><option value="USD">USD → 원</option><option value="EUR">EUR → 원</option><option value="JPY">JPY(100엔) → 원</option></select><button id="cv">변환</button></div><div class="out" id="co"></div></div>
+<div class="card"><h2>계산 기록 (최근 10개)</h2><ol id="h"></ol><button id="clr" style="margin-top:10px">기록 지우기</button></div>
+</section>
+<small>수업용 완성 결과 미리보기 · 환율은 예시 고정값</small>
+</main>
+<script>{
+const $=id=>document.getElementById(id);
+const K=[['C','fn'],['±','fn'],['%','fn'],['÷','op'],['7'],['8'],['9'],['×','op'],['4'],['5'],['6'],['−','op'],['1'],['2'],['3'],['+','op'],['0','z'],['.'],['=','op']];
+$('k').innerHTML=K.map(k=>`<button class="${k[1]||''}">${k[0]}</button>`).join('');
+const RATE={USD:1380,EUR:1500,JPY:920};
+let cur='0',prev=null,op=null,fresh=false,hist=[];
+try{hist=JSON.parse(localStorage.getItem('calcHist')||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem('calcHist',JSON.stringify(hist))}catch(e){}};
+const addH=s=>{hist.unshift(s);hist=hist.slice(0,10);save();drawH()};
+const drawH=()=>{$('h').innerHTML=hist.length?hist.map(s=>`<li>${s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</li>`).join(''):'<li style="list-style:none;margin-left:-22px;color:gray">기록 없음</li>'};
+const fmt=n=>Number.isFinite(n)?String(+n.toFixed(10)):'오류';
+const calc=(a,o,b)=>o==='+'?a+b:o==='−'?a-b:o==='×'?a*b:b===0?NaN:a/b;
+const show=()=>{$('v').textContent=cur;$('ex').textContent=prev!==null?`${prev} ${op}`:''};
+$('k').addEventListener('click',e=>{const t=e.target.closest('button')?.textContent;if(!t)return;
+ if(/\d/.test(t)){cur=(cur==='0'||fresh)?t:cur+t;fresh=false}
+ else if(t==='.'){if(fresh){cur='0';fresh=false}if(!cur.includes('.'))cur+='.'}
+ else if(t==='C'){cur='0';prev=op=null}
+ else if(t==='±'){cur=fmt(-cur)}else if(t==='%'){cur=fmt(cur/100)}
+ else if(t==='='){if(op!==null){const r=calc(+prev,op,+cur);const s=`${prev} ${op} ${cur} = ${r!==r?'0으로 나눌 수 없음':fmt(r)}`;addH(s);cur=r!==r?'0':fmt(r);prev=op=null;fresh=true}}
+ else{if(op!==null&&!fresh)cur=fmt(calc(+prev,op,+cur));prev=cur;op=t;fresh=true}
+ show()});
+const W={'더하기':'+','플러스':'+','빼기':'−','마이너스':'−','곱하기':'×','나누기':'÷'};
+$('go').addEventListener('click',()=>{const m=$('say').value.replace(/\s/g,'').match(/^(-?\d+(?:\.\d+)?)(더하기|플러스|빼기|마이너스|곱하기|나누기)(-?\d+(?:\.\d+)?)$/);
+ if(!m){$('so').textContent='예: 2.5 더하기 1, 12 나누기 4';return}
+ const r=calc(+m[1],W[m[2]],+m[3]);const s=`${m[1]} ${W[m[2]]} ${m[3]} = ${r!==r?'0으로 나눌 수 없음':fmt(r)}`;$('so').textContent=s;addH(s)});
+$('cv').addEventListener('click',()=>{const a=+$('amt').value,c=$('cur').value;if(!a&&a!==0)return;const r=Math.round(a*RATE[c]);const s=`${a.toLocaleString()} ${c==='JPY'?'×100엔':c} = ${r.toLocaleString()}원`;$('co').textContent=s;addH(s)});
+$('clr').addEventListener('click',()=>{hist=[];save();drawH()});
+drawH();show();
+}</script></body></html>

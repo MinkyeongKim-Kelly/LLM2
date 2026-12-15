@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lorem Ipsum 생성기</title>
+<meta name="claude:search" content="디자인 시안에 넣을 임시 글(Lorem Ipsum)을 슬라이더로 원하는 글자 수만큼 만들어 복사하는 도구. 더미 텍스트 생성기. 흰 바탕에 큰 슬라이더와 복사 버튼.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#16120f);--ink:light-dark(#1d1a17,#f3ece6);--mute:light-dark(#6b625b,#b5aaa1);--acc:#b4532a;--soft:light-dark(#fdf3ea,#2a1d15)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR',sans-serif}
+main{max-width:860px;margin:auto;padding:40px 16px}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 8px;font-weight:900}
+.sub{color:var(--mute);margin:0 0 28px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+input[type=range]{flex:1 1 260px;accent-color:var(--acc);height:44px}
+output{font-weight:900;font-size:28px;color:var(--acc);min-width:5ch}
+#out{margin-top:20px;background:var(--soft);border-radius:12px;padding:20px;min-height:200px;white-space:pre-wrap;overflow-wrap:anywhere}
+button{min-height:44px;padding:0 20px;border:0;border-radius:8px;background:var(--acc);color:#fff;font:700 16px inherit;font-family:inherit;cursor:pointer}
+small{display:block;margin-top:18px;color:var(--mute);font-size:13px}
+</style></head><body><main>
+<h1>Lorem Ipsum 생성기</h1><p class="sub">슬라이더로 글자 수를 고르고 복사</p>
+<div class="row"><input id="len" type="range" min="10" max="5000" value="150" aria-label="글자 수"><output id="n">150</output><span>자</span><button id="cp">복사</button></div>
+<div id="out"></div>
+<small>수업용 완성 결과 미리보기</small>
+</main>
+<script>{
+const src=`Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. `;
+const clean=src.repeat(15).replace(/\s+/g,' ').trim();
+const $=id=>document.getElementById(id);
+const up=()=>{const v=+$('len').value;$('n').textContent=v.toLocaleString();$('out').textContent=clean.slice(0,v)};
+$('len').addEventListener('input',up);up();
+$('cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('out').textContent);$('cp').textContent='✓ 복사됨'}catch(e){$('cp').textContent='복사 실패: 직접 선택'}setTimeout(()=>$('cp').textContent='복사',2000)});
+}</script></body></html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>이미지 일괄 리사이즈</title>
+<meta name="claude:search" content="여러 장의 사진을 같은 크기와 비율로 맞추는 이미지 일괄 리사이즈 도구. 긴 변 크기, 비율, 여백 채우기 또는 잘라 맞추기, 배경색, JPEG 품질을 고르고 결과 용량을 비교. 사진 크기 조절기.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15120f);--ink:light-dark(#1d1a17,#f3ece6);--mute:light-dark(#6b625b,#b5aaa1);--line:light-dark(#eacbb4,#4a3426);--acc:#d06b36;--soft:light-dark(#fdf3ea,#2a1d15)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR',sans-serif}
+main{max-width:1100px;margin:auto;padding:28px 16px 48px}
+h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.05;font-weight:900}
+.sub{color:var(--mute);margin:6px 0 20px}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:26px;text-align:center;background:var(--soft)}
+#drop.on{border-color:var(--acc)}
+button{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:var(--acc);color:#fff;font:700 15px inherit;font-family:inherit;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:20px 0}
+.ctl h2{font-size:14px;color:var(--mute);margin:0 0 6px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:40px;padding:0 12px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.item{border:1px solid var(--line);border-radius:12px;padding:10px}
+.item canvas{width:100%;height:auto;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:6px}
+.item p{margin:6px 0 0;font-size:13px;color:var(--mute);overflow-wrap:anywhere}.item b{color:var(--acc)}
+small{display:block;margin-top:18px;color:var(--mute);font-size:13px}
+</style></head><body><main>
+<h1>이미지 일괄 리사이즈</h1><p class="sub">사진을 같은 크기·비율로 맞추고 용량 비교 · 파일은 밖으로 나가지 않음</p>
+<div id="drop"><p>사진을 여기로 끌어다 놓거나</p><button id="pick">사진 고르기</button> <button class="ghost" id="sample">예시 사진 3장 사용</button><input type="file" id="fi" accept="image/*" multiple hidden></div>
+<div class="ctl">
+<div><h2>긴 변 크기 (px)</h2><div class="chips" id="size"></div></div>
+<div><h2>비율</h2><div class="chips" id="ratio"></div></div>
+<div><h2>방식</h2><div class="chips" id="mode"></div><p style="margin:6px 0 0;font-size:13px;color:var(--mute)" id="mdesc"></p></div>
+<div><h2>배경색 · JPEG 품질 <span id="qv"></span></h2><div class="chips"><input type="color" id="bg" value="#ffffff" aria-label="배경색" style="width:56px;height:40px"></div><input type="range" id="q" min="0.4" max="0.95" step="0.05" value="0.8" aria-label="품질"></div>
+</div>
+<div class="grid" id="list"></div>
+<small>수업용 완성 결과 미리보기 · 이 미리보기에서는 파일 저장 대신 결과 그림과 용량만 표시 (저장·ZIP은 실습에서 구현)</small>
+</main>
+<script>{
+const $=id=>document.getElementById(id);
+const S=[['600',600],['800',800],['1200',1200],['원본','orig']],R=[['1:1',1],['3:4',.75],['4:3',4/3],['9:16',9/16],['16:9',16/9]],M=[['여백 채우기','pad'],['잘라 맞추기','crop']];
+let st={size:1200,ratio:1,mode:'pad'},files=[];
+const chips=(id,arr,key)=>{$(id).innerHTML=arr.map(a=>`<button class="ghost${st[key]===a[1]?' on':''}" data-v="${a[1]}">${a[0]}</button>`).join('');
+ $(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;st[key]=isNaN(+v)?v:+v;chips(id,arr,key);run()}};
+const desc=()=>$('mdesc').textContent=st.mode==='pad'?'사진 전체가 보이게, 남는 곳은 배경색':'빈틈없이 채우고, 넘치는 곳은 잘라냄';
+const kb=n=>n<1048576?(n/1024).toFixed(0)+'KB':(n/1048576).toFixed(2)+'MB';
+const load=f=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(f)});
+const toBlob=(c,q)=>new Promise(ok=>c.toBlob(ok,'image/jpeg',q));
+async function run(){desc();$('qv').textContent=$('q').value;const L=$('list');L.innerHTML='';
+ for(const f of files){const img=await load(f).catch(()=>null);if(!img)continue;
+  const long=st.size==='orig'?Math.max(img.width,img.height):st.size;
+  const tw=Math.round(st.ratio>=1?long:long*st.ratio),th=Math.round(st.ratio>=1?long/st.ratio:long);
+  const c=document.createElement('canvas');c.width=tw;c.height=th;const x=c.getContext('2d');
+  x.fillStyle=$('bg').value;x.fillRect(0,0,tw,th);
+  const s=(st.mode==='pad'?Math.min:Math.max)(tw/img.width,th/img.height),w=img.width*s,h=img.height*s;
+  x.drawImage(img,(tw-w)/2,(th-h)/2,w,h);const b=await toBlob(c,+$('q').value);
+  const d=document.createElement('div');d.className='item';d.append(c);const p=document.createElement('p');
+  p.innerHTML=`${f.name.replace(/[&<>"]/g,'')}<br>${img.width}×${img.height} → <b>${tw}×${th}</b><br>${kb(f.size)} → <b>${kb(b.size)}</b>`;d.append(p);L.append(d)}}
+function sample(){const mk=(w,h,c1,c2,label)=>new Promise(ok=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,c1);g.addColorStop(1,c2);x.fillStyle=g;x.fillRect(0,0,w,h);
+ x.fillStyle='#fff';x.beginPath();x.arc(w/2,h/2,Math.min(w,h)/4,0,7);x.fill();x.fillStyle='#222';x.font=`bold ${Math.min(w,h)/10}px sans-serif`;x.textAlign='center';x.fillText(label,w/2,h/2+Math.min(w,h)/30);
+ c.toBlob(b=>ok(new File([b],label+'.png',{type:'image/png'})),'image/png')});
+ Promise.all([mk(2400,1600,'#e0925f','#3b2a6b','가로'),mk(1500,2400,'#1f6f8b','#99d98c','세로'),mk(1800,1800,'#b4532a','#fad9b5','정사각')]).then(f=>{files=f;run()})}
+const add=fl=>{files=[...fl].filter(f=>f.type.startsWith('image/'));run()};
+$('pick').onclick=()=>$('fi').click();$('fi').onchange=e=>add(e.target.files);$('sample').onclick=sample;
+['dragover','dragenter'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('on')}));
+['dragleave','drop'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.remove('on')}));
+$('drop').addEventListener('drop',e=>add(e.dataTransfer.files));
+$('bg').oninput=run;$('q').oninput=run;
+chips('size',S,'size');chips('ratio',R,'ratio');chips('mode',M,'mode');sample();
+}</script></body></html>

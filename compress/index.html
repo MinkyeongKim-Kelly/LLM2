@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>문서 용량 압축기</title>
+<meta name="claude:search" content="PDF, PPTX, DOCX, 사진 파일의 용량을 브라우저 안에서 줄이고 압축 전후 크기를 정직하게 비교해 보여 주는 문서 압축 도구. 줄지 않으면 원본 유지로 안내. 파일 용량 줄이기.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15120f);--ink:light-dark(#1d1a17,#f3ece6);--mute:light-dark(#6b625b,#b5aaa1);--line:light-dark(#eacbb4,#4a3426);--acc:#d06b36;--soft:light-dark(#fdf3ea,#2a1d15);--ok:#2e7d4f;--warn:#b26a00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR',sans-serif}
+main{max-width:900px;margin:auto;padding:28px 16px 48px}
+h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.05;font-weight:900}
+.sub{color:var(--mute);margin:6px 0 20px}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:30px;text-align:center;background:var(--soft)}
+#drop.on{border-color:var(--acc)}
+button{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:var(--acc);color:#fff;font:700 15px inherit;font-family:inherit;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+ul{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+li{border:1px solid var(--line);border-radius:12px;padding:14px}
+.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.name{font-weight:700;overflow-wrap:anywhere}
+.bar{height:8px;background:light-dark(#eee,#333);border-radius:4px;margin:10px 0 6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.st{font-size:14px;color:var(--mute)}.ok{color:var(--ok);font-weight:700}.warn{color:var(--warn);font-weight:700}
+table{width:100%;border-collapse:collapse;margin-top:22px;font-size:14px}th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+small{display:block;margin-top:18px;color:var(--mute);font-size:13px}
+</style></head><body><main>
+<h1>문서 용량 압축기</h1><p class="sub">PDF · PPTX · DOCX · 사진 용량 줄이기 · 결과 크기를 실제 값으로 표시</p>
+<div id="drop"><p>파일을 여기로 끌어다 놓거나</p><button id="pick">파일 고르기</button> <button class="ghost" id="sample">예시 사진으로 해 보기</button>
+<input type="file" id="fi" multiple hidden accept=".pdf,.pptx,.docx,.jpg,.jpeg,.png,.webp,.hwp,.hwpx"></div>
+<ul id="list"></ul>
+<table><thead><tr><th>형식</th><th>처리 방식</th><th>잃는 것</th></tr></thead><tbody>
+<tr><td>PDF</td><td>페이지를 이미지로 다시 그려 새 PDF</td><td>글자 선택·검색</td></tr>
+<tr><td>PPTX·DOCX</td><td>문서 속 사진만 JPEG 0.6, 긴 변 1920 이하</td><td>사진 화질 일부, 투명 배경</td></tr>
+<tr><td>사진</td><td>JPEG 0.6, 긴 변 1920 이하</td><td>화질 일부, 투명 배경</td></tr>
+<tr><td>HWP</td><td>처리하지 않음</td><td>PDF로 변환 후 사용</td></tr></tbody></table>
+<small>수업용 완성 결과 미리보기 · 파일은 밖으로 나가지 않음 · 이 미리보기에서는 저장 대신 결과 크기만 표시 (저장은 실습에서 구현)</small>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>{
+const $=id=>document.getElementById(id);
+try{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'}catch(e){}
+const kb=n=>n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function img2jpeg(blob){return new Promise(ok=>{const i=new Image();i.onload=()=>{let w=i.width,h=i.height,M=1920;if(w>M||h>M){const s=M/Math.max(w,h);w=Math.round(w*s);h=Math.round(h*s)}
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(i,0,0,w,h);c.toBlob(b=>ok(b),'image/jpeg',.6)};
+ i.onerror=()=>ok(null);i.src=URL.createObjectURL(blob)})}
+function row(f){const li=document.createElement('li');li.innerHTML=`<div class="top"><span class="name">${esc(f.name)}</span><span>${kb(f.size)}</span></div><div class="bar"><i></i></div><div class="st">대기</div>`;$('list').prepend(li);
+ return{p:v=>li.querySelector('i').style.width=v+'%',s:(h)=>li.querySelector('.st').innerHTML=h}}
+function report(r,orig,out){if(!out){r.p(100);r.s('<span class="warn">처리 실패</span> · 원본 그대로 사용');return}
+ const d=Math.round((1-out/orig)*100);r.p(100);
+ r.s(d>0?`<span class="ok">${kb(orig)} → ${kb(out)} (−${d}%)</span>`:`<span class="warn">줄어들지 않음 (${kb(out)})</span> · 원본 유지 권장`)}
+async function doImage(f,r){r.s('사진 다시 저장 중…');r.p(40);const b=await img2jpeg(f);report(r,f.size,b&&b.size)}
+async function doOffice(f,r){if(typeof JSZip==='undefined'){r.s('<span class="warn">ZIP 라이브러리를 불러오지 못함</span>');return}
+ let z;try{z=await JSZip.loadAsync(f)}catch(e){r.s('<span class="warn">문서를 열 수 없음</span> · 손상되었거나 옛 형식(.ppt/.doc)');return}
+ const m=[];z.forEach((p,e)=>{if(/^(ppt|word)\/media\/.+\.(jpe?g|png|bmp|webp)$/i.test(p)&&!e.dir)m.push(e)});
+ if(!m.length){r.p(100);r.s('<span class="warn">문서 안에 줄일 사진이 없음</span> · 원본 유지');return}
+ let n=0;for(const e of m){const b=await e.async('blob'),s=await img2jpeg(b);if(s&&s.size<b.size&&/\.jpe?g$/i.test(e.name))z.file(e.name,s);n++;r.p(Math.round(n/m.length*90));r.s(`사진 ${n}/${m.length} 처리 중… (JPG만 교체, PNG는 투명 배경 보호로 유지)`)}
+ const out=await z.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:9}});report(r,f.size,out.size)}
+async function doPdf(f,r){if(typeof pdfjsLib==='undefined'||!window.jspdf){r.s('<span class="warn">PDF 라이브러리를 불러오지 못함</span>');return}
+ try{const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,N=pdf.numPages;const doc=new jspdf.jsPDF({unit:'pt'});
+  for(let i=1;i<=N;i++){const pg=await pdf.getPage(i),v=pg.getViewport({scale:1.5}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;
+   await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;const W=v.width/1.5,H=v.height/1.5;
+   if(i>1)doc.addPage([W,H]);else{doc.deletePage(1);doc.addPage([W,H])}doc.addImage(c.toDataURL('image/jpeg',.5),'JPEG',0,0,W,H);r.p(Math.round(i/N*90));r.s(`페이지 ${i}/${N} 다시 그리는 중…`)}
+  report(r,f.size,doc.output('blob').size)}catch(e){r.s('<span class="warn">PDF 처리 실패</span> · '+esc(String(e.message||e)))}}
+async function handle(fl){for(const f of fl){const r=row(f),ext=f.name.split('.').pop().toLowerCase();
+ if(['hwp','hwpx'].includes(ext)){r.p(0);r.s('<span class="warn">HWP는 처리하지 않음</span> · 한글에서 PDF로 저장 후 다시 넣기');continue}
+ if(['jpg','jpeg','png','webp'].includes(ext))await doImage(f,r);else if(['pptx','docx'].includes(ext))await doOffice(f,r);else if(ext==='pdf')await doPdf(f,r);
+ else r.s('<span class="warn">지원하지 않는 형식</span>')}}
+function sample(){const c=document.createElement('canvas');c.width=3200;c.height=2400;const x=c.getContext('2d');
+ for(let i=0;i<4000;i++){x.fillStyle=`hsl(${Math.random()*360},70%,${40+Math.random()*30}%)`;x.fillRect(Math.random()*3200,Math.random()*2400,30,30)}
+ c.toBlob(b=>handle([new File([b],'예시_사진_3200x2400.png',{type:'image/png'})]),'image/png')}
+$('pick').onclick=()=>$('fi').click();$('fi').onchange=e=>{handle([...e.target.files]);e.target.value=''};$('sample').onclick=sample;
+['dragover','dragenter'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('on')}));
+['dragleave','drop'].forEach(t=>$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.remove('on')}));
+$('drop').addEventListener('drop',e=>handle([...e.dataTransfer.files]));
+}</script></body></html>

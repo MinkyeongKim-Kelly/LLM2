@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR 코드 생성기</title>
+<meta name="claude:search" content="주소나 문장을 입력하면 QR 코드를 바로 만들어 주는 도구. 색상과 크기, 오류 정정 레벨을 고를 수 있음. 보라와 주황 그라데이션 배경에 흰 카드.">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{color-scheme:light;--acc:#d06b36}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;font:16px/1.55 'Noto Sans KR',sans-serif;color:#1d1a17;background:linear-gradient(135deg,#3b2a6b,#d06b36);display:grid;place-items:center;padding:24px 16px}
+.card{background:#fff;border-radius:20px;padding:28px;width:min(560px,100%);box-shadow:0 20px 50px #0004}
+h1{margin:0 0 4px;font-size:clamp(30px,6vw,42px);line-height:1.05;font-weight:900}
+.sub{color:#6b625b;margin:0 0 20px}
+.row{display:flex;gap:8px}
+input[type=text]{flex:1;min-height:48px;font:16px inherit;font-family:inherit;padding:10px 14px;border:2px solid #eacbb4;border-radius:10px}
+input[type=text]:focus{outline:3px solid var(--acc);border-color:var(--acc)}
+button{min-height:48px;padding:0 20px;border:0;border-radius:10px;background:var(--acc);color:#fff;font:700 16px inherit;font-family:inherit;cursor:pointer}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;font-size:14px;color:#6b625b}
+.opts select,.opts input{display:block;width:100%;margin-top:4px;min-height:44px;font:16px inherit;font-family:inherit;border:1px solid #ddd;border-radius:8px;background:#fff}
+#msg{color:#c0392b;min-height:1.5em;margin-top:8px}
+#out{display:grid;place-items:center;margin-top:8px;min-height:120px}
+#qr img,#qr canvas{max-width:100%;height:auto;border:10px solid #fff;box-shadow:0 0 0 1px #eee}
+small{display:block;margin-top:14px;color:#8a8079;font-size:13px}
+@media(max-width:480px){.opts{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<main class="card">
+<h1>QR 코드 생성기</h1><p class="sub">주소나 문장을 넣고 만들기</p>
+<div class="row"><input type="text" id="u" value="https://example.com/event" aria-label="주소"><button id="go">만들기</button></div>
+<div class="opts"><label>크기<select id="sz"><option>256</option><option>512</option></select></label>
+<label>색상<input type="color" id="col" value="#1d2330"></label>
+<label>오류 정정<select id="lv"><option value="L">L 7%</option><option value="M">M 15%</option><option value="Q">Q 25%</option><option value="H" selected>H 30%</option></select></label></div>
+<div id="msg"></div>
+<div id="out"><div id="qr"></div></div>
+<small>수업용 완성 결과 미리보기 · QR 이미지를 길게 누르거나 우클릭해 저장 (실습에서는 저장 버튼 구현)</small>
+</main>
+<script>{
+const $=id=>document.getElementById(id);
+const make=()=>{const v=$('u').value.trim();$('qr').innerHTML='';
+ if(!v){$('msg').textContent='주소나 문장을 입력해 주세요';return}$('msg').textContent='';
+ if(typeof QRCode==='undefined'){$('msg').textContent='QR 라이브러리를 불러오지 못함 (인터넷 연결 확인)';return}
+ const n=+$('sz').value;new QRCode($('qr'),{text:v,width:n,height:n,colorDark:$('col').value,colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel[$('lv').value]})};
+$('go').addEventListener('click',make);$('u').addEventListener('keydown',e=>{if(e.key==='Enter')make()});
+['sz','col','lv'].forEach(id=>$(id).addEventListener('change',make));
+window.addEventListener('load',make);
+}</script></body></html>
